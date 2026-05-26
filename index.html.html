@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maestría en Finanzas – Validación Experta | UdeA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Segoe UI',Arial,sans-serif; background:#f4f6f4; color:#1a2e1e; min-height:100vh; }
+
+/* ── TOPBAR: UdeA institutional green ── */
+.topbar { background:#026937; border-bottom:4px solid #43b649; padding:0 32px; display:flex; justify-content:space-between; align-items:center; min-height:72px; }
+.topbar-left h1 { font-size:19px; font-weight:700; color:#fff; }
+.topbar-left p { font-size:11px; color:#a8d5b5; margin-top:3px; }
+.topbar-right { display:flex; align-items:center; gap:14px; }
+.topbar-logo { height:48px; width:auto; }
+.udea-badge { background:#014d28; color:#6dd49a; padding:6px 16px; border-radius:4px; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; border:1px solid #35944b; }
+
+/* ── rainbow stripe ── */
+.green-stripe { height:5px; background:linear-gradient(90deg,#026937 0%,#35944b 35%,#43b649 65%,#8dc63f 100%); }
+
+/* ── NAV: institutional green accents ── */
+.nav { background:#fff; display:flex; border-bottom:2px solid #d0e8d8; padding:0 32px; box-shadow:0 1px 6px rgba(2,105,55,0.07); }
+.nav-tab { padding:12px 20px; font-size:13px; font-weight:600; color:#4a6a52; cursor:pointer; border-bottom:3px solid transparent; transition:all .2s; white-space:nowrap; margin-bottom:-2px; }
+.nav-tab:hover { color:#026937; background:#f0f7f2; }
+.nav-tab.active { color:#026937; border-bottom-color:#026937; background:#f0f7f2; }
+
+.container { padding:24px 32px; max-width:1400px; margin:0 auto; }
+.section { display:none; }
+.section.active { display:block; }
+
+/* ══ KPI CARDS — vivid semantic colors, NOT institutional green ══ */
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; margin-bottom:24px; }
+.kpi-card { background:var(--kc,#1d4ed8); border-radius:10px; padding:16px 18px; position:relative; overflow:hidden; box-shadow:0 3px 10px rgba(0,0,0,0.18); }
+.kpi-card::after { content:''; position:absolute; top:-18px; right:-18px; width:65px; height:65px; border-radius:50%; background:rgba(255,255,255,0.09); pointer-events:none; }
+.kpi-label { font-size:10px; color:rgba(255,255,255,0.72); text-transform:uppercase; letter-spacing:.9px; font-weight:700; }
+.kpi-value { font-size:30px; font-weight:700; color:#fff; margin-top:5px; line-height:1; }
+.kpi-value.sm { font-size:16px; padding-top:6px; }
+.kpi-sub { font-size:11px; color:rgba(255,255,255,0.60); margin-top:4px; }
+
+/* ══ SCORE COLORS — strict red/amber/green semantic ══
+   1 = No cumple      → red     #dc2626
+   2 = Bajo           → orange  #ea580c
+   3 = Parcial        → amber   #d97706
+   4 = Alto           → blue    #2563eb  (good-but-not-perfect — blue = solid/trust)
+   5 = Pleno          → green   #16a34a
+   avg < 2.5          → red
+   avg 2.5-3.4        → amber
+   avg 3.5-4.4        → blue
+   avg >= 4.5         → green
+*/
+.s1 { background:#dc2626; }
+.s2 { background:#ea580c; }
+.s3 { background:#eab308; }
+.s4 { background:#2563eb; }
+.s5 { background:#16a34a; }
+
+/* ══ CARDS & LAYOUT ══ */
+.card { background:#fff; border:1px solid #d0e8d8; border-radius:10px; padding:22px 24px; margin-bottom:20px; box-shadow:0 1px 5px rgba(2,105,55,0.06); }
+.card-title { font-size:12px; font-weight:700; color:#026937; text-transform:uppercase; letter-spacing:.9px; margin-bottom:16px; border-bottom:2px solid #e8f5ee; padding-bottom:9px; }
+.chart-row { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
+.chart-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:20px; }
+
+/* ══ MATRIX TABLE ══ */
+.mtable { width:100%; border-collapse:collapse; font-size:12px; }
+.mtable th { background:#026937; color:#fff; padding:10px 8px; text-align:center; font-size:11px; font-weight:700; border-bottom:3px solid #43b649; position:sticky; top:0; z-index:2; }
+.mtable th:first-child { text-align:left; min-width:140px; }
+.mtable td { padding:8px; text-align:center; border-bottom:1px solid #edf5ef; }
+.mtable td:first-child { text-align:left; }
+.mtable tr:hover td { background:#f0faf2; }
+.mtable tr:last-child td { background:#f0f7f2; font-weight:700; }
+.score-pill { width:34px; height:26px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:700; font-size:13px; color:#fff; }
+.avg-pill { background:#026937; color:#fff; padding:3px 9px; border-radius:5px; font-weight:700; font-size:12px; }
+
+/* ══ CRITERIA TABLE ══ */
+.ctable { width:100%; border-collapse:collapse; }
+.ctable th { background:#026937; color:#fff; padding:10px 12px; text-align:left; font-size:11px; font-weight:700; border-bottom:3px solid #43b649; }
+.ctable td { padding:10px 12px; border-bottom:1px solid #edf5ef; font-size:12px; vertical-align:middle; }
+.ctable tr:hover td { background:#f0faf2; }
+.avg-big { font-size:20px; font-weight:700; }
+
+/* ══ REVIEWER CARDS ══ */
+.reviewer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(275px,1fr)); gap:16px; }
+.reviewer-card { background:#fff; border:1px solid #d0e8d8; border-radius:10px; padding:18px; }
+.reviewer-name { font-size:14px; font-weight:700; color:#026937; }
+.reviewer-affil { font-size:11px; color:#5a7a62; margin-top:2px; margin-bottom:10px; }
+.mini-bar-row { display:flex; align-items:center; gap:7px; margin-bottom:5px; }
+.mini-bar-label { font-size:10px; color:#5a7a62; width:85px; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mini-bar-track { flex:1; background:#e8f5ee; border-radius:3px; height:8px; }
+.mini-bar-fill { height:100%; border-radius:3px; transition:width .4s; }
+.mini-bar-val { font-size:10px; color:#5a7a62; width:16px; text-align:right; font-weight:700; }
+
+/* ══ RECOMMENDATIONS ══ */
+.recom-section-title { font-size:15px; font-weight:700; color:#026937; border-left:5px solid #43b649; padding-left:14px; margin:0 0 18px; }
+.recom-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:28px; }
+.recom-card { background:#fff; border:1px solid #d0e8d8; border-radius:10px; padding:18px 20px 16px 24px; position:relative; overflow:hidden; }
+.recom-card::before { content:''; position:absolute; top:0; left:0; bottom:0; width:5px; background:var(--rc,#2563eb); border-radius:10px 0 0 10px; }
+.recom-rank { position:absolute; top:13px; right:14px; font-size:10px; font-weight:700; background:#f0f7f2; color:#026937; padding:2px 9px; border-radius:20px; border:1px solid #d0e8d8; }
+.recom-title { font-size:13px; font-weight:700; color:#1a2e1e; margin-bottom:4px; padding-right:70px; }
+.recom-count { font-size:11px; color:#5a7a62; margin-bottom:9px; font-weight:600; }
+.recom-text { font-size:12px; color:#374151; line-height:1.65; }
+.recom-voices { margin-top:10px; display:flex; flex-wrap:wrap; gap:5px; }
+.voice-chip { font-size:10px; background:#f0f7f2; border:1px solid #d0e8d8; color:#35944b; padding:2px 8px; border-radius:20px; font-weight:600; }
+
+/* ══ OPINIONS ══ */
+.opinions-grid { display:grid; gap:13px; }
+.opinion-card { background:#fff; border:1px solid #d0e8d8; border-left:4px solid #026937; border-radius:8px; padding:18px; }
+.opinion-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.opinion-name { font-size:13px; font-weight:700; color:#026937; }
+.opinion-meta { font-size:11px; color:#5a7a62; margin-top:2px; }
+.op-section { margin-top:10px; padding-top:10px; border-top:1px solid #edf5ef; }
+.op-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:4px; }
+.op-text { font-size:12px; color:#374151; line-height:1.65; }
+
+/* ══ MISC ══ */
+.filter-bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; align-items:center; }
+.filter-btn { padding:7px 14px; border-radius:6px; border:1.5px solid #d0e8d8; background:#fff; color:#4a6a52; font-size:12px; cursor:pointer; font-weight:600; transition:all .2s; }
+.filter-btn:hover { border-color:#35944b; color:#026937; }
+.filter-btn.active { background:#026937; border-color:#026937; color:#fff; }
+
+.legend-row { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:#4a6a52; }
+.legend-dot { width:12px; height:12px; border-radius:3px; }
+
+.tag { display:inline-block; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:700; margin:2px; }
+.tag-green { background:#dcfce7; color:#166534; }
+.tag-yellow { background:#fef9c3; color:#854d0e; }
+.tag-red { background:#fee2e2; color:#991b1b; }
+
+.scroll-x { overflow-x:auto; }
+
+@media(max-width:900px){
+  .chart-row,.chart-row-3,.recom-grid{ grid-template-columns:1fr; }
+  .container{ padding:14px 16px; }
+  .topbar{ padding:12px 16px; flex-direction:column; gap:10px; align-items:flex-start; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>Maestría en Finanzas &nbsp;·&nbsp; Validación Experta del Diseño Curricular</h1>
+    <p>Universidad de Antioquia &nbsp;·&nbsp; Facultad de Ciencias Económicas &nbsp;·&nbsp; Versión 3 del Programa</p>
+  </div>
+  <div class="topbar-right">
+    <div class="udea-badge">Consejo de Programa</div>
+    <img class="topbar-logo" src="data:image/png;base64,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" alt="Universidad de Antioquia" />
+  </div>
+</div>
+<div class="green-stripe"></div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="showTab('resumen',this)">Resumen Ejecutivo</div>
+  <div class="nav-tab" onclick="showTab('matriz',this)">Matriz de Valoraciones</div>
+  <div class="nav-tab" onclick="showTab('criterios',this)">Por Criterio</div>
+  <div class="nav-tab" onclick="showTab('evaluadores',this)">Evaluadores</div>
+  <div class="nav-tab" onclick="showTab('opiniones',this)">Opiniones &amp; Recomendaciones</div>
+</div>
+
+<div class="container">
+
+<!-- ══ RESUMEN ══ -->
+<div id="resumen" class="section active">
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kc:#1d4ed8">
+      <div class="kpi-label">Total evaluadores</div>
+      <div class="kpi-value">9</div>
+      <div class="kpi-sub">Profesores &amp; expertos</div>
+    </div>
+    <div class="kpi-card" style="--kc:#16a34a">
+      <div class="kpi-label">Promedio global</div>
+      <div class="kpi-value">3.97</div>
+      <div class="kpi-sub">Cumplimiento alto · escala /5</div>
+    </div>
+    <div class="kpi-card" style="--kc:#7c3aed">
+      <div class="kpi-label">Criterios evaluados</div>
+      <div class="kpi-value">9</div>
+      <div class="kpi-sub">Dimensiones curriculares</div>
+    </div>
+    <div class="kpi-card" style="--kc:#0891b2">
+      <div class="kpi-label">Exp. promedio</div>
+      <div class="kpi-value">24</div>
+      <div class="kpi-sub">Años por evaluador</div>
+    </div>
+    <div class="kpi-card" style="--kc:#16a34a">
+      <div class="kpi-label">Criterio más valorado</div>
+      <div class="kpi-value sm">Pertinencia</div>
+      <div class="kpi-sub">Promedio 4.44 / 5</div>
+    </div>
+    <div class="kpi-card" style="--kc:#dc2626">
+      <div class="kpi-label">Criterio a fortalecer</div>
+      <div class="kpi-value sm">Coherencia</div>
+      <div class="kpi-sub">Promedio 3.78 / 5</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Promedio por evaluador — ordenado de mayor a menor</div>
+    <div style="position:relative;height:260px">
+      <canvas id="barReviewer" role="img" aria-label="Promedio por evaluador ordenado de mayor a menor.">Promedio por evaluador.</canvas>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="card">
+      <div class="card-title">Radar — Perfil del programa</div>
+      <div style="position:relative;height:290px">
+        <canvas id="radar" role="img" aria-label="Radar de valoración por dimensión.">Radar.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribución de puntuaciones</div>
+      <div style="position:relative;height:290px">
+        <canvas id="donut" role="img" aria-label="Distribución 1-5 de todas las puntuaciones.">Distribución.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Temas clave mencionados en recomendaciones</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0">
+      <span class="tag tag-red">IA en Finanzas (7/9)</span>
+      <span class="tag tag-red">Analítica aplicada – Python/R (6/9)</span>
+      <span class="tag tag-red">Fintech / DeFi (5/9)</span>
+      <span class="tag tag-yellow">Laboratorio Financiero / casos reales (4/9)</span>
+      <span class="tag tag-yellow">Investigación aplicada (4/9)</span>
+      <span class="tag tag-yellow">Software explícito (3/9)</span>
+      <span class="tag tag-green">Sostenibilidad / ESG ✓</span>
+      <span class="tag tag-green">Articulación curricular ✓</span>
+      <span class="tag tag-green">Estructura 3 semestres ✓</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MATRIZ ══ -->
+<div id="matriz" class="section">
+  <div class="card">
+    <div class="card-title">Matriz de valoraciones — Evaluador × Criterio</div>
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot s5"></div>5 – Cumplimiento pleno</div>
+      <div class="legend-item"><div class="legend-dot s4"></div>4 – Cumplimiento alto</div>
+      <div class="legend-item"><div class="legend-dot s3"></div>3 – Cumplimiento parcial</div>
+      <div class="legend-item"><div class="legend-dot s2"></div>2 – Cumplimiento bajo</div>
+      <div class="legend-item"><div class="legend-dot s1"></div>1 – No cumple</div>
+    </div>
+    <div class="scroll-x"><table class="mtable" id="matrixTable"></table></div>
+  </div>
+</div>
+
+<!-- ══ POR CRITERIO ══ -->
+<div id="criterios" class="section">
+  <div class="card">
+    <div class="card-title">Análisis detallado por criterio</div>
+    <table class="ctable" id="criteriaTable"></table>
+  </div>
+</div>
+
+<!-- ══ EVALUADORES ══ -->
+<div id="evaluadores" class="section">
+  <div class="chart-row" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-title">Ranking de evaluadores por promedio</div>
+      <div style="position:relative;height:300px">
+        <canvas id="hbarReviewer" role="img" aria-label="Ranking horizontal de evaluadores.">Ranking.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Mapa de calor — Evaluador × Criterio</div>
+      <div id="heatmap" style="overflow-x:auto"></div>
+    </div>
+  </div>
+  <div style="margin-bottom:16px;font-size:13px;font-weight:700;color:#026937;text-transform:uppercase;letter-spacing:.8px">Perfil individual de evaluadores</div>
+  <div class="reviewer-grid" id="reviewerGrid"></div>
+</div>
+
+<!-- ══ OPINIONES ══ -->
+<div id="opiniones" class="section">
+  <div class="recom-section-title" style="margin-bottom:18px">Recomendaciones consolidadas — priorizadas por consenso</div>
+  <div class="recom-grid" id="recomGrid"></div>
+
+  <div style="margin:24px 0 14px">
+    <div class="recom-section-title">Opiniones individuales por evaluador</div>
+    <div class="filter-bar">
+      <span style="font-size:12px;color:#5a7a62;font-weight:600">Filtrar:</span>
+      <button class="filter-btn active" onclick="filterOp('all',this)">Todos</button>
+      <button class="filter-btn" onclick="filterOp('strengths',this)">Fortalezas</button>
+      <button class="filter-btn" onclick="filterOp('adjustments',this)">Ajustes</button>
+      <button class="filter-btn" onclick="filterOp('gaps',this)">Vacíos</button>
+      <button class="filter-btn" onclick="filterOp('recommendations',this)">Recomendaciones</button>
+    </div>
+  </div>
+  <div class="opinions-grid" id="opinionsGrid"></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const CS=['Coherencia','Pertinencia','Enfoque form.','Estructura','Nivel acad.','Articulación','Aplicabilidad','Diferenciación','Calidad global'];
+const CF=['Coherencia del programa','Pertinencia del programa','Enfoque formativo','Estructura curricular','Nivel académico','Articulación curricular','Aplicabilidad','Diferenciación','Calidad global del diseño'];
+const CD=[
+  'Correspondencia entre el objetivo general, perfiles, competencias, RA y estructura curricular.',
+  'Respuesta a necesidades del entorno financiero, organizacional y digital.',
+  'Integración de finanzas corp., mercados, analítica, gestión de riesgos y sostenibilidad.',
+  'Organización del plan de estudios: secuencia formativa y distribución de créditos.',
+  'Correspondencia de contenidos con nivel maestría: profundidad, rigor y complejidad.',
+  'Coherencia entre asignaturas, sin solapamientos, con complementariedad entre áreas.',
+  'Competencias para toma de decisiones en contextos reales.',
+  'Distintividad del programa frente a otras maestrías en finanzas.',
+  'Valoración integral: coherencia, pertinencia, solidez académica y claridad.',
+];
+
+const R=[
+  {n:'Ana Milena Medina',a:'Profesora UdeA',e:20,s:[2,2,3,4,3,4,2,2,3],
+   strengths:'Identifica asuntos clave: analítica, sostenibilidad, integración tecnológica y gobernanza. Los cursos definidos son pertinentes.',
+   adjustments:'Ajustar coherencia entre lo prometido y el contenido real. Las competencias transversales no se resuelven con cursos aislados.',
+   gaps:'Vacío en el curso de entorno económico. Ausencia de finanzas descentralizadas (DeFi).',
+   recommendations:'Revisar el curso de entorno económico; incorporar transversalidad en ética, analítica y riesgo. Añadir cursos de finanzas digitales/descentralizadas.'},
+  {n:'Carlos Jaramillo',a:'Docente IUE / Corredor SCB',e:35,s:[5,4,5,5,5,5,4,4,5],
+   strengths:'Rigurosidad académica, excelencia curricular, pertinencia con ESG, Analítica y Fintech. Referente nacional.',
+   adjustments:'Profundizar en IA agentic, ecosistema Fintech y modelos de gestión como Family Office.',
+   gaps:'Tecnologías e innovaciones financieras emergentes.',
+   recommendations:'El Laboratorio Financiero es el espacio ideal para aplicar derivados y portafolios con valores de mercado en tiempo real.'},
+  {n:'Claudia Sepúlveda',a:'Profesora Titular UdeA',e:25,s:[4,5,5,5,5,5,4,4,4],
+   strengths:'Propuesta sólida y pertinente. Incluye analítica aplicada, Fintech, gestión de riesgos y finanzas sostenibles.',
+   adjustments:'Incorporar explícitamente casos reales, simuladores, bases de datos y literatura científica en todos los cursos.',
+   gaps:'Fortalecer investigación aplicada como elemento diferenciador. Electiva de evaluación avanzada de proyectos.',
+   recommendations:'Incorporar estrategias didácticas diferenciales y vincular trabajos de grado con el sector externo.'},
+  {n:'Jairo Guarín',a:'Empresario / Investigador',e:0,s:[5,5,5,4,5,5,5,4,4],
+   strengths:'Integración de analítica e IA, enfoque ético y sostenible, formación estratégica, adaptabilidad global.',
+   adjustments:'Fortalecer el eje causal con metodologías, práctica aplicada y reflexión ética.',
+   gaps:'Rutas diferenciadas de créditos optativos para perfiles académicos vs. empresariales.',
+   recommendations:'La maestría debe profundizar en epistemología financiera para diferenciar correlaciones de relaciones causa-efecto.'},
+  {n:'Juan Diego Ortiz',a:'Independiente – 30 años exp.',e:30,s:[3,3,4,4,4,3,4,5,3],
+   strengths:'Diferenciación marcada frente a otras maestrías.',
+   adjustments:'Reducir énfasis contable; reforzar sostenibilidad, Banca de Inversión, riesgos y M&A. Incorporar IA.',
+   gaps:'Falta contenido en riesgo, M&A y sostenibilidad. No se evidencia IA aplicada a finanzas.',
+   recommendations:'Incorporar IA como herramienta esencial. Revisar énfasis en mercado bursátil frente a la realidad colombiana.'},
+  {n:'Luis Miguel Jiménez',a:'Profesor UdeA – Analítica',e:12,s:[2,5,2,2,5,5,5,5,4],
+   strengths:'Inclusión de temas económicos y habilidades gerenciales desde el inicio.',
+   adjustments:'Replantear cómo se incluye la analítica: ruta Python → visualización → clustering → regresión.',
+   gaps:'Desconexión entre promesa de analítica y contenidos reales. Horas insuficientes en Derivados y Valoración.',
+   recommendations:'Revisar relación contenidos–horas–profundidad. Definir ruta de analítica con electivas avanzadas.'},
+  {n:'Oscar Manco',a:'Univ. Nacional – Medellín',e:20,s:[4,5,3,3,4,3,5,3,3],
+   strengths:'Núcleo básico competitivo y determinante para el perfil del egresado.',
+   adjustments:'Revisar electivas, laboratorio financiero y secuencia entre semestre 2 y 3.',
+   gaps:'Integración de IA en la labor financiera para cuantificación y análisis avanzado.',
+   recommendations:'Adelantar gestión de riesgos e inversiones al segundo semestre.'},
+  {n:'Sergio Zapata',a:'Docente de Cátedra – 31 años',e:31,s:[5,4,4,5,4,5,4,4,5],
+   strengths:'Alta coherencia estructural. Balance entre finanzas corporativas y mercado de capitales.',
+   adjustments:'Integración explícita de IA, Fintech e investigación aplicada.',
+   gaps:'Machine learning, automatización financiera, finanzas sectoriales aplicadas.',
+   recommendations:'Incorporar analítica avanzada; crear proyecto integrador en asignaturas secuenciales; aumentar investigación aplicada.'},
+  {n:'Wilson Arcila',a:'IUE – Envigado',e:20,s:[4,5,4,4,5,4,4,4,4],
+   strengths:'Inclusión transversal de Analítica, Fintech y ESG. Evolución lógica de semestres.',
+   adjustments:'Mencionar explícitamente lenguajes y software: Python, R, SQL, Power BI, Bloomberg.',
+   gaps:'Los contenidos deben mencionar herramientas concretas de programación y automatización.',
+   recommendations:'El mercado busca profesionales que no solo entiendan los modelos sino que los programen y automaticen.'},
+];
+
+const RECOM=[
+  {rank:1,color:'#dc2626',title:'Incorporar IA aplicada a las finanzas de forma explícita',count:'7 de 9 evaluadores',
+   text:'La integración de Inteligencia Artificial en la toma de decisiones financieras es la recomendación con mayor consenso. La IA (modelos predictivos, IA agentic, automatización) debe aparecer en los contenidos de manera concreta y transversal.',
+   voices:['Jaramillo','Ortiz','Jiménez','Manco','Zapata','Arcila','Medina']},
+  {rank:2,color:'#ea580c',title:'Definir y fortalecer la ruta de analítica aplicada',count:'6 de 9 evaluadores',
+   text:'El programa promete que las finanzas se apoyarán en analítica, pero los contenidos no reflejan esta integración. Se recomienda una ruta progresiva: Python/R → visualización → machine learning → aplicaciones financieras, con electivas avanzadas.',
+   voices:['Jiménez','Arcila','Zapata','Jaramillo','Manco','Medina']},
+  {rank:3,color:'#d97706',title:'Integrar tecnología financiera: Fintech, DeFi y finanzas digitales',count:'5 de 9 evaluadores',
+   text:'Se identifica un vacío en tecnologías financieras emergentes: ecosistema Fintech, CBDC, Stablecoins y DeFi. Se sugiere al menos una asignatura electiva en transformación digital del sector financiero.',
+   voices:['Jaramillo','Medina','Ortiz','Zapata','Guarín']},
+  {rank:4,color:'#0891b2',title:'Activar el Laboratorio Financiero con casos reales y simuladores',count:'4 de 9 evaluadores',
+   text:'La propuesta de valor no puede sostenerse solo en profundidad teórica. Se recomienda integrar el laboratorio financiero, bases de datos reales (Bloomberg, Refinitiv), simuladores de portafolios y análisis de casos en las asignaturas clave.',
+   voices:['Jaramillo','Sepúlveda','Manco','Zapata']},
+  {rank:5,color:'#7c3aed',title:'Fortalecer investigación aplicada y vinculación con el sector externo',count:'4 de 9 evaluadores',
+   text:'Se recomienda orientar los trabajos de grado hacia problemáticas reales de organizaciones, bajo enfoques de consultoría o investigación aplicada. Los seminarios de investigación deben apoyar esta ruta explícitamente.',
+   voices:['Sepúlveda','Guarín','Zapata','Ortiz']},
+  {rank:6,color:'#2563eb',title:'Mencionar herramientas de software y lenguajes de programación',count:'3 de 9 evaluadores',
+   text:'Los contenidos deben hacer explícitos los lenguajes y herramientas: Python, R, SQL, Power BI, Bloomberg/Refinitiv. El mercado valora profesionales que programen y automaticen los modelos, no solo que los entiendan.',
+   voices:['Arcila','Jiménez','Ortiz']},
+  {rank:7,color:'#d97706',title:'Revisar la secuencia y las horas de asignaturas clave',count:'3 de 9 evaluadores',
+   text:'Derivados financieros y Valoración de empresas son muy densos para las horas asignadas. Se recomienda revisar la relación contenidos–horas–profundidad y adelantar gestión de riesgos al segundo semestre.',
+   voices:['Jiménez','Manco','Medina']},
+  {rank:8,color:'#16a34a',title:'Garantizar coherencia transversal entre promesa y contenido',count:'3 de 9 evaluadores',
+   text:'El objetivo y el perfil de egreso mencionan capacidades (analítica, ética, riesgo, sostenibilidad) que aparecen de forma aislada. Se recomienda incorporarlas de forma transversal en todos los cursos.',
+   voices:['Medina','Jiménez','Guarín']},
+];
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const avgC=CF.map((_,ci)=>{
+  const v=R.map(r=>r.s[ci]);
+  return +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2);
+});
+const avgR=R.map(r=>+(r.s.reduce((a,b)=>a+b,0)/r.s.length).toFixed(2));
+const overall=+(avgC.reduce((a,b)=>a+b,0)/avgC.length).toFixed(2);
+
+// Semantic color by score value (1-5)
+function scoreCol(s){return['','#dc2626','#ea580c','#eab308','#2563eb','#16a34a'][s]||'#ccc';}
+// Semantic color by average
+function avgCol(v){if(v>=4.5)return'#16a34a';if(v>=3.5)return'#2563eb';if(v>=2.5)return'#d97706';return'#dc2626';}
+// Score class
+function sc(s){return's'+s;}
+// Text color on colored bg
+function textOn(s){return s===3?'#713f12':'#fff';}
+
+function showTab(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── MATRIX ───────────────────────────────────────────────────────────────────
+function buildMatrix(){
+  const t=document.getElementById('matrixTable');
+  let h='<thead><tr><th>Evaluador</th>';
+  CS.forEach(c=>h+=`<th>${c}</th>`);
+  h+='<th>Promedio</th></tr></thead><tbody>';
+  R.forEach((r,ri)=>{
+    const avg=avgR[ri];
+    h+=`<tr><td><strong style="color:#026937">${r.n}</strong><br><span style="font-size:10px;color:#5a7a62">${r.a}</span></td>`;
+    r.s.forEach(s=>h+=`<td><span class="score-pill ${sc(s)}" style="color:${textOn(s)}">${s}</span></td>`);
+    h+=`<td><span class="avg-pill" style="background:${avgCol(avg)}">${avg.toFixed(2)}</span></td></tr>`;
+  });
+  h+='<tr><td style="font-size:11px;font-weight:700;color:#026937;padding:10px 8px">PROMEDIO CRITERIO</td>';
+  avgC.forEach(v=>h+=`<td><span class="score-pill" style="background:${avgCol(v)};color:#fff">${v.toFixed(1)}</span></td>`);
+  h+=`<td><span class="avg-pill" style="background:${avgCol(overall)}">${overall}</span></td></tr>`;
+  h+='</tbody>';
+  t.innerHTML=h;
+}
+
+// ── CRITERIA TABLE ────────────────────────────────────────────────────────────
+function buildCriteria(){
+  const t=document.getElementById('criteriaTable');
+  let h='<thead><tr><th>Criterio</th><th>Descripción</th>';
+  R.forEach(r=>h+=`<th style="font-size:10px;min-width:34px">${r.n.split(' ')[0]}</th>`);
+  h+='<th>Prom.</th><th>Consenso</th></tr></thead><tbody>';
+  CF.forEach((crit,ci)=>{
+    const scores=R.map(r=>r.s[ci]);
+    const avg=avgC[ci];
+    const spread=Math.max(...scores)-Math.min(...scores);
+    const[cons,cClass]=spread<=1?['Alto','tag-green']:spread<=2?['Moderado','tag-yellow']:['Diverso','tag-red'];
+    h+=`<tr><td style="font-weight:700;color:#026937;font-size:12px">${CS[ci]}</td>
+      <td style="color:#4a6a52;font-size:11px;max-width:180px">${CD[ci]}</td>`;
+    scores.forEach(s=>h+=`<td style="text-align:center"><span class="score-pill ${sc(s)}" style="width:28px;height:24px;font-size:11px;color:${textOn(s)}">${s}</span></td>`);
+    h+=`<td><span class="avg-big" style="color:${avgCol(avg)}">${avg.toFixed(2)}</span></td>
+      <td><span class="tag ${cClass}">${cons}</span></td></tr>`;
+  });
+  h+='</tbody>';
+  t.innerHTML=h;
+}
+
+// ── REVIEWER GRID ─────────────────────────────────────────────────────────────
+function buildReviewers(){
+  const g=document.getElementById('reviewerGrid');
+  g.innerHTML=R.map((r,ri)=>{
+    const avg=avgR[ri];
+    const col=avgCol(avg);
+    const minS=Math.min(...r.s),maxS=Math.max(...r.s);
+    const minC=CS[r.s.indexOf(minS)],maxC=CS[r.s.indexOf(maxS)];
+    const bars=r.s.map((s,ci)=>`
+      <div class="mini-bar-row">
+        <div class="mini-bar-label" title="${CS[ci]}">${CS[ci]}</div>
+        <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${s*20}%;background:${scoreCol(s)}"></div></div>
+        <div class="mini-bar-val" style="color:${scoreCol(s)}">${s}</div>
+      </div>`).join('');
+    return`<div class="reviewer-card">
+      <div class="reviewer-name">${r.n}</div>
+      <div class="reviewer-affil">${r.a}${r.e>0?' · '+r.e+' años':''}</div>
+      <div style="font-size:28px;font-weight:700;color:${col};margin-bottom:8px">${avg.toFixed(2)}<span style="font-size:13px;color:#9ca3af">/5.0</span></div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+        <span class="tag tag-green">↑ ${maxC}</span>
+        <span class="tag tag-red">↓ ${minC}</span>
+      </div>
+      ${bars}
+    </div>`;
+  }).join('');
+}
+
+// ── HEATMAP ───────────────────────────────────────────────────────────────────
+function buildHeatmap(){
+  const g=document.getElementById('heatmap');
+  let h='<table style="border-collapse:collapse;font-size:10px;width:100%"><thead><tr><th style="padding:4px 6px;text-align:left;color:#026937;background:#f0f7f2"></th>';
+  CS.forEach(c=>h+=`<th style="padding:4px 4px;text-align:center;color:#026937;background:#f0f7f2;font-size:9px;writing-mode:vertical-rl;height:70px">${c}</th>`);
+  h+='</tr></thead><tbody>';
+  R.forEach(r=>{
+    h+=`<tr><td style="padding:4px 8px;font-weight:600;color:#026937;white-space:nowrap;font-size:11px">${r.n.split(' ')[0]}</td>`;
+    r.s.forEach(s=>{
+      const bg=scoreCol(s);
+      const tc=textOn(s);
+      h+=`<td style="text-align:center;padding:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:4px;background:${bg};color:${tc};font-weight:700;font-size:11px">${s}</span></td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  g.innerHTML=h;
+}
+
+// ── RECOMMENDATIONS ───────────────────────────────────────────────────────────
+function buildRecom(){
+  document.getElementById('recomGrid').innerHTML=RECOM.map(rc=>`
+    <div class="recom-card" style="--rc:${rc.color}">
+      <div class="recom-rank">#${rc.rank} prioridad</div>
+      <div class="recom-title">${rc.title}</div>
+      <div class="recom-count">${rc.count}</div>
+      <div class="recom-text">${rc.text}</div>
+      <div class="recom-voices">${rc.voices.map(v=>`<span class="voice-chip">${v}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ── OPINIONS ──────────────────────────────────────────────────────────────────
+const opMeta={
+  strengths:{label:'Fortalezas principales',color:'#16a34a'},
+  adjustments:{label:'Aspectos a ajustar',color:'#0891b2'},
+  gaps:{label:'Vacíos identificados',color:'#d97706'},
+  recommendations:{label:'Recomendaciones',color:'#7c3aed'},
+};
+let curFilter='all';
+function filterOp(f,btn){
+  curFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildOpinions();
+}
+function buildOpinions(){
+  const g=document.getElementById('opinionsGrid');
+  const keys=curFilter==='all'?['strengths','adjustments','gaps','recommendations']:[curFilter];
+  g.innerHTML=R.map((r,ri)=>{
+    const avg=avgR[ri];
+    const secs=keys.map(k=>{
+      const{label,color}=opMeta[k];
+      return r[k]?`<div class="op-section">
+        <div class="op-label" style="color:${color}">${label}</div>
+        <div class="op-text">${r[k]}</div>
+      </div>`:'';
+    }).join('');
+    return`<div class="opinion-card">
+      <div class="opinion-header">
+        <div>
+          <div class="opinion-name">${r.n}</div>
+          <div class="opinion-meta">${r.a}${r.e>0?' · '+r.e+' años de experiencia':''}</div>
+        </div>
+        <span class="avg-pill" style="background:${avgCol(avg)}">${avg.toFixed(2)}/5</span>
+      </div>${secs}
+    </div>`;
+  }).join('');
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+function buildCharts(){
+  // dot chart removed per user request
+
+  // 2. Bar reviewer — semantic colors per avg
+  const sorted=[...R.map((r,i)=>({n:r.n.split(' ')[0],avg:avgR[i]}))].sort((a,b)=>b.avg-a.avg);
+  new Chart(document.getElementById('barReviewer'),{
+    type:'bar',
+    data:{
+      labels:sorted.map(x=>x.n),
+      datasets:[{
+        label:'Promedio',
+        data:sorted.map(x=>x.avg),
+        backgroundColor:sorted.map(x=>avgCol(x.avg)),
+        borderRadius:6,borderSkipped:false,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y.toFixed(2)}/5.0`}}},
+      scales:{
+        y:{min:0,max:5,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#5a7a62',callback:v=>v.toFixed(1)}},
+        x:{grid:{display:false},ticks:{color:'#4a6a52',font:{size:10}}}
+      }
+    }
+  });
+
+  // 3. Radar — green fill on udea green
+  new Chart(document.getElementById('radar'),{
+    type:'radar',
+    data:{
+      labels:CS,
+      datasets:[{
+        label:'Promedio',
+        data:avgC,
+        borderColor:'#026937',
+        backgroundColor:'rgba(2,105,55,0.12)',
+        pointBackgroundColor:avgC.map(v=>avgCol(v)),
+        pointRadius:6,
+        pointBorderColor:'#fff',
+        pointBorderWidth:2,
+        borderWidth:2.5,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{r:{
+        min:0,max:5,
+        ticks:{stepSize:1,color:'#5a7a62',font:{size:9},backdropColor:'transparent'},
+        grid:{color:'rgba(2,105,55,0.1)'},
+        pointLabels:{color:'#026937',font:{size:10,weight:'600'}},
+      }}
+    }
+  });
+
+  // 4. Donut — strict semantic colors per score level
+  const allS=R.flatMap(r=>r.s);
+  const dist=[1,2,3,4,5].map(s=>allS.filter(x=>x===s).length);
+  new Chart(document.getElementById('donut'),{
+    type:'doughnut',
+    data:{
+      labels:['No cumple (1)','Bajo (2)','Parcial (3)','Alto (4)','Pleno (5)'],
+      datasets:[{
+        data:dist,
+        backgroundColor:['#dc2626','#ea580c','#eab308','#2563eb','#16a34a'],
+        borderWidth:3,
+        borderColor:'#f4f6f4',
+        hoverOffset:8,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{
+          position:'right',
+          labels:{color:'#374151',font:{size:11},padding:14,
+            generateLabels:chart=>{
+              const d=chart.data;
+              return d.labels.map((l,i)=>({
+                text:`${l}: ${d.datasets[0].data[i]} (${Math.round(d.datasets[0].data[i]/allS.length*100)}%)`,
+                fillStyle:d.datasets[0].backgroundColor[i],
+                strokeStyle:'transparent',index:i,
+              }));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // stacked bar removed per user request
+
+  // 6. Horizontal bar reviewer — ranking
+  new Chart(document.getElementById('hbarReviewer'),{
+    type:'bar',
+    data:{
+      labels:sorted.map(x=>x.n),
+      datasets:[{
+        label:'Promedio',
+        data:sorted.map(x=>x.avg),
+        backgroundColor:sorted.map(x=>avgCol(x.avg)),
+        borderRadius:5,borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>`${c.parsed.x.toFixed(2)}/5.0`}},
+      },
+      scales:{
+        x:{min:0,max:5,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#5a7a62',callback:v=>v.toFixed(1)}},
+        y:{grid:{display:false},ticks:{color:'#4a6a52',font:{size:11}}}
+      }
+    }
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildMatrix();
+buildCriteria();
+buildReviewers();
+buildHeatmap();
+buildRecom();
+buildOpinions();
+buildCharts();
+</script>
+</body>
+</html>
